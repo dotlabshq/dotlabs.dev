@@ -2,8 +2,9 @@
 #
 # `flect page deploy` asks the broker to clone this repo and serve the result at
 # https://dotlabs-dev-1a92d8.up.flect.run, plus `domain` once its DNS points at
-# Flect. `site/` is plain HTML, so the build step has nothing to do: the
-# command is a no-op and the builder publishes `out` as it is. The repo must be
+# Flect. `site/` is plain HTML. The builder runs `npm install` and the build
+# command, which renders site/terms.pdf and site/refunds.pdf from the pages
+# (scripts/build-pdf.mjs), then publishes `out`. The repo must be
 # public; the builder clones without credentials.
 #
 # DNS for `domain` (Cloudflare): CNAME `@` -> dotlabs-dev-1a92d8.up.flect.run,
@@ -19,5 +20,5 @@ ref    = "main"
 domain = "dotlabs.dev"
 
 [page.build]
-command = "node -e 0"
+command = "npm run build"
 out     = "site"
