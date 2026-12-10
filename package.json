@@ -1,0 +1,12 @@
+{
+  "name": "dotlabs-dev",
+  "private": true,
+  "description": "Build step for dotlabs.dev: renders the legal pages as PDF.",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build-pdf.mjs"
+  },
+  "dependencies": {
+    "pdfkit": "0.15.2"
+  }
+}
