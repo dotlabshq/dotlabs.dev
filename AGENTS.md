@@ -26,8 +26,17 @@ Bu depo dotlabs'ın tanıtım sitesidir (`https://dotlabs.dev`). Crux şirketi
 ## İçerik kaynağı
 
 - Ürün listesi ve durumları: `../../company/PROJECTS.md` (tek doğru kaynak).
-  Sitede yalnızca canlı ya da satışa yakın ürünler öne çıkar: emailfs, flect,
-  clave.one, foldbase, orbseal; açık kaynak araçlar "lab" bölümünde.
+  PROJECTS.md 2026-10-29 tarihli; daha yeni durum ürün depolarında ve
+  `company/.crux/workspace/software/sessions/` notlarında.
+  Ürünler (operatör, 2026-12-21): canlı quillpath, clave, flect, driptab; "coming
+  soon" tallyroll, emailfs, orbseal. audiopax sitede yok. Açık kaynak araçlar
+  "lab" bölümünde: foldbase, crux, modus, kudo, clave now, nomad-cilium-operator.
+- Fiyatlar `sales/PRICING-STANDARD.md` merdivenine uyar (Free / Starter / Pro /
+  Team, 0 / 9 / 19 / 49 USD) ve yalnızca operatörün kararından sonra yayınlanır.
+  Fiyatı karara bağlanmamış ürün fiyatsız gösterilir.
+- Lisans (operatör, 2026-12-21): SaaS ürünler Apache-2.0, SaaS olmayan açık kaynak
+  araçlar aksi belirtilmedikçe MIT. Kaynağı açık olmayan ya da LICENSE dosyası
+  olmayan depoya sitede lisans veya "open source" yazılmaz.
 - Konumlandırma ve ürün sloganları: brand kit README "Konumlandırma ve mesaj".
   Oradaki clave.one/strine satırları taslaktır; PROJECTS.md ile çelişirse
   PROJECTS.md kazanır ve sales'e talep açılır.
