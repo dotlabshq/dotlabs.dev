@@ -11,7 +11,7 @@ episode: 1
 
 # Routing on Nomad with Traefik: Consul tags, automatic TLS, and the 404s we shipped with every deploy
 
-We run [Flect](https://flect.cloud), a small deploy platform, on HashiCorp Nomad. You describe an
+We run [Flect](https://flect.cloud), our deploy platform, on HashiCorp Nomad. You describe an
 app in a `flect.toml`, run `flect deploy`, and it gets a URL with TLS. Underneath there is no
 Kubernetes and no ingress controller: just Nomad, Consul and Traefik.
 
