@@ -11,7 +11,7 @@ episode: 1
 
 # Nomad üzerinde Traefik ile yönlendirme: Consul etiketleri, otomatik TLS ve her deploy'da yaşadığımız 404'ler
 
-Küçük bir deploy platformu olan [Flect](https://flect.cloud)'i HashiCorp Nomad üzerinde
+Deploy platformumuz [Flect](https://flect.cloud)'i HashiCorp Nomad üzerinde
 çalıştırıyoruz. Uygulamanızı bir `flect.toml` dosyasında tanımlıyorsunuz, `flect deploy`
 diyorsunuz ve TLS'li bir adrese kavuşuyor. Altta Kubernetes ya da ingress controller yok:
 yalnızca Nomad, Consul ve Traefik var.
