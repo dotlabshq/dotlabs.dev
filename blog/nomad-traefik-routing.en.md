@@ -7,6 +7,7 @@ lang: en
 tags: [nomad, traefik, consul, tls, devops]
 series: "How we build it"
 episode: 1
+status: published
 ---
 
 # Routing on Nomad with Traefik: Consul tags, automatic TLS, and the 404s we shipped with every deploy
@@ -132,9 +133,9 @@ answered over plain HTTP instead of being redirected.
 
 ## The bug: every deploy broke routes it did not touch
 
-In October we deployed a new version of one web app. Nothing else changed. For about 40 seconds,
-paths of *other* services on the same host answered 404 and 502. The next day, 90 seconds. On
-1 November, adding one service to an app took three other paths down for 54–74 seconds each.
+One day we deployed a new version of one web app. Nothing else changed. For about 40 seconds,
+paths of *other* services on the same host answered 404 and 502. The next day, 90 seconds. A few
+days later, adding one service to an app took three other paths down for 54–74 seconds each.
 
 It was not one bug. It was four, stacked.
 

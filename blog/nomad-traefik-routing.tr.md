@@ -7,6 +7,7 @@ lang: tr
 tags: [nomad, traefik, consul, tls, devops]
 series: "Nasıl yapıyoruz"
 episode: 1
+status: published
 ---
 
 # Nomad üzerinde Traefik ile yönlendirme: Consul etiketleri, otomatik TLS ve her deploy'da yaşadığımız 404'ler
@@ -133,9 +134,9 @@ doğrulama isteği yönlendirilmek yerine düz HTTP üzerinden cevaplanıyor.
 
 ## Hata: her deploy, dokunmadığı route'ları bozuyordu
 
-Ekim'de tek bir web uygulamasının yeni sürümünü deploy ettik. Başka hiçbir şey değişmemişti.
+Bir gün tek bir web uygulamasının yeni sürümünü deploy ettik. Başka hiçbir şey değişmemişti.
 Aynı adresteki *diğer* servislerin path'leri yaklaşık 40 saniye boyunca 404 ve 502 döndü.
-Ertesi gün 90 saniye. 1 Kasım'da bir uygulamaya tek bir servis eklemek, diğer üç path'i
+Ertesi gün 90 saniye. Birkaç gün sonra bir uygulamaya tek bir servis eklemek, diğer üç path'i
 54–74 saniye boyunca düşürdü.
 
 Tek bir hata değildi. Üst üste binmiş dört hataydı.
