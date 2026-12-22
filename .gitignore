@@ -3,3 +3,6 @@ node_modules/
 dist/
 .flect/
 site/*.pdf
+site/blog/
+site/tr/
+site/sitemap.xml
