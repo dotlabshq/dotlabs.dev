@@ -1,6 +1,6 @@
 ---
 title: "Postmortem: 1 MiB'lık bir dizin üç edge proxy'mizin üçünü de durdurdu"
-description: "15 Aralık'ta tek bir yeni TLS sertifikası, edge'imizdeki tüm Traefik instance'larını yaklaşık 35 saniyeliğine düşürdü. Sebep, çoğu kişinin hiç bakmadığı bir Nomad varsayılanıydı: bir task'ın secrets/ dizininin arkasındaki 1 MiB'lık tmpfs. Zaman çizelgesi, kök neden, düzeltme ve kendi job'larınızı nasıl kontrol edeceğiniz."
+description: "Bir gün tek bir yeni TLS sertifikası, edge'imizdeki tüm Traefik instance'larını yaklaşık 35 saniyeliğine düşürdü. Sebep, çoğu kişinin hiç bakmadığı bir Nomad varsayılanıydı: bir task'ın secrets/ dizininin arkasındaki 1 MiB'lık tmpfs. Zaman çizelgesi, kök neden, düzeltme ve kendi job'larınızı nasıl kontrol edeceğiniz."
 date: 2026-12-22
 author: hwbates
 lang: tr
@@ -12,7 +12,7 @@ status: published
 
 # Postmortem: 1 MiB'lık bir dizin üç edge proxy'mizin üçünü de durdurdu
 
-15 Aralık 2026, 11:28 UTC'de deploy platformumuz [Flect](https://flect.cloud)'in edge'indeki tüm
+Bir sabah, deploy platformumuz [Flect](https://flect.cloud)'in edge'indeki tüm
 Traefik instance'ları aynı anda durdu. Yaklaşık 35 saniye boyunca load balancer'ın sağlıklı bir
 backend'i yoktu ve arkasındaki her site ve API hata verdi. Sonra proxy'ler kendiliğinden geri geldi.
 
@@ -44,17 +44,17 @@ yüklüyor.
 Herhangi bir sertifika değiştiğinde template bütün dosyayı her edge'de yeniden üretiyor. Bu bilinçli
 bir tasarım: edge'ler aynı kalıyor ve hiçbiri sertifika alıcısına bir şey sormak zorunda kalmıyor.
 
-## Zaman çizelgesi (UTC, 15 Aralık 2026)
+## Zaman çizelgesi
 
 | Zaman | Ne oldu |
 |---|---|
-| 11:28'den kısa süre önce | Bir test deploy'u yeni bir genel hostname ekliyor. Sertifika alıcısı onun için bir sertifika alıyor. |
-| **11:28:06** | Üç edge de TLS dosyasını yeniden üretiyor (599 KiB). Yazma `ENOSPC` ile başarısız oluyor. Nomad üçünde de Traefik task'ını durduruyor. |
-| ~11:28:40 | Edge'ler kendiliğinden geri geliyor. Toplam: yaklaşık 35 saniye. |
-| 11:33 | Kök neden yazıya döküldü, düzeltme hazırlandı. Yayına girene kadar: genel hostname ekleyen ya da kaldıran deploy yok. |
-| 18:43–18:45 | Düzeltme node node yayına alındı. |
-| 18:45:28 | Doğrulama: gerçek bir sertifika değişikliği (eski, kullanılmayan bir sertifika kaldırıldı). |
-| 18:45:33 | Üç edge de dosyayı yeniden üretiyor. Hata yok, yeniden başlatma yok. |
+| T+0'dan kısa süre önce | Bir test deploy'u yeni bir genel hostname ekliyor. Sertifika alıcısı onun için bir sertifika alıyor. |
+| **T+0** | Üç edge de TLS dosyasını yeniden üretiyor (599 KiB). Yazma `ENOSPC` ile başarısız oluyor. Nomad üçünde de Traefik task'ını durduruyor. |
+| ~T+34 sn | Edge'ler kendiliğinden geri geliyor. Toplam: yaklaşık 35 saniye. |
+| ~T+5 dk | Kök neden yazıya döküldü, düzeltme hazırlandı. Yayına girene kadar: genel hostname ekleyen ya da kaldıran deploy yok. |
+| birkaç saat sonra | Düzeltme node node yayına alındı. |
+| hemen ardından | Doğrulama: gerçek bir sertifika değişikliği (eski, kullanılmayan bir sertifika kaldırıldı). |
+| 5 sn sonra | Üç edge de dosyayı yeniden üretiyor. Hata yok, yeniden başlatma yok. |
 
 ## Kök neden
 
