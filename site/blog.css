@@ -1,0 +1,18 @@
+/* Blog pages (built by scripts/build-blog.mjs). Sits on top of pages.css. */
+.post article{color:#C9C8BE}
+.post article h2{margin-top:48px;font-size:28px}
+.post article h3{margin:32px 0 12px;font-size:21px}
+.post article img{max-width:100%;height:auto}
+.post article blockquote{margin:24px 0;padding:4px 0 4px 20px;border-left:3px solid #FFB000;color:#ECEAE0}
+.post article code{font-family:'JetBrains Mono',monospace;font-size:.9em;background:#141412;border:1px solid #262623;padding:1px 5px}
+.post article pre{margin:24px 0;padding:18px 20px;overflow-x:auto;background:#141412;border:1px solid #262623;line-height:1.5}
+.post article pre code{background:none;border:0;padding:0;font-size:14px;color:#ECEAE0}
+.post article table{margin:24px 0}
+.post article hr{border:0;border-top:1px solid #262623;margin:40px 0}
+.post .tags{margin-top:40px}
+.draft{color:#FFB000}
+.posts{list-style:none;margin:40px 0 0;padding:0}
+.posts li{padding:28px 0;border-top:1px solid #262623}
+.posts h2{margin:8px 0 10px;font-size:26px}
+.posts h2 a{color:#ECEAE0;text-decoration:none}.posts h2 a:hover{color:#FFB000}
+.posts p{margin:0}

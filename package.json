@@ -1,12 +1,14 @@
 {
   "name": "dotlabs-dev",
   "private": true,
-  "description": "Build step for dotlabs.dev: renders the legal pages as PDF.",
+  "description": "Build step for dotlabs.dev: renders the legal pages as PDF and the blog from Markdown.",
   "type": "module",
   "scripts": {
-    "build": "node scripts/build-pdf.mjs"
+    "build": "node scripts/build-pdf.mjs && node scripts/build-blog.mjs"
   },
   "dependencies": {
-    "pdfkit": "0.15.2"
+    "marked": "18.4.0",
+    "pdfkit": "0.15.2",
+    "yaml": "2.9.1"
   }
 }
