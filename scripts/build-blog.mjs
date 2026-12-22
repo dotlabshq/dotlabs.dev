@@ -26,7 +26,7 @@ const drafts = process.argv.includes("--drafts");
 
 const BASE = "https://dotlabs.dev";
 const DEFAULT_IMAGE = `${BASE}/assets/og-image.png`;
-const UMAMI = '<script defer src="https://pulse.dotlabs.dev/p.js" data-website-id="12bcf635-8498-4c31-a4a7-a5a64edd2b0a" data-domains="dotlabs.dev"></script>';
+const UMAMI = '<script defer src="https://pulse.dotlabs.dev/p.js" data-website-id="12bcf635-8498-4c31-a4a7-a5a64edd2b0a" data-domains="dotlabs.dev" data-do-not-track="true"></script>';
 const LANGS = ["en", "tr"];
 
 const T = {
