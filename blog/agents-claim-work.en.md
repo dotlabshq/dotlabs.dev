@@ -199,5 +199,5 @@ There is also a hosted version at [clave.one](https://clave.one). Then give your
 ---
 
 *I build Flect and clave at [dotlabs](https://dotlabs.dev). clave is on
-[GitHub](https://github.com/dotlabshq/clave). Next in this series: why our platform services keep their
-data in an append-only event log.*
+[GitHub](https://github.com/dotlabshq/clave). Next in this series: designing MCP
+tools for agents.*

@@ -201,5 +201,5 @@ Claude Code eklentisi:
 ---
 
 *Flect'i ve clave'i [dotlabs](https://dotlabs.dev)'te geliştiriyorum. clave
-[GitHub](https://github.com/dotlabshq/clave)'da. Serinin sonraki yazısı: platform servislerimiz verilerini neden
-yalnızca eklenen bir olay kaydında tutuyor.*
+[GitHub](https://github.com/dotlabshq/clave)'da. Serinin sonraki yazısı: ajanlar
+için MCP araçları tasarlamak.*
