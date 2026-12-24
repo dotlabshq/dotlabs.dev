@@ -22,3 +22,25 @@ domain = "dotlabs.dev"
 [page.build]
 command = "npm run build"
 out     = "site"
+
+# Blog episode 8 was withdrawn on 2026-12-24. Temporary (302): the redirects will
+# point at episode 10, which replaces it, once that is live.
+[[page.redirects]]
+from   = "/blog/append-only-event-log/"
+to     = "/blog/"
+status = 302
+
+[[page.redirects]]
+from   = "/blog/append-only-event-log"
+to     = "/blog/"
+status = 302
+
+[[page.redirects]]
+from   = "/tr/blog/append-only-event-log/"
+to     = "/tr/blog/"
+status = 302
+
+[[page.redirects]]
+from   = "/tr/blog/append-only-event-log"
+to     = "/tr/blog/"
+status = 302
