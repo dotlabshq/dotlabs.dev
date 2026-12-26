@@ -18,9 +18,8 @@ A README says the server listens on port 3000. Someone changes the config to 808
 still says 3000. A person who reads it might notice the mismatch. A coding agent reads `AGENTS.md`
 before it starts work and may take it at its word.
 
-[Modus](https://github.com/dotlabshq/modus) is our attempt at that problem. It is **experimental**,
-and **"Modus" is a working name**: it collides with existing projects, so it may change. It is
-open source under MIT.
+[Modus](https://github.com/dotlabshq/modus) is our attempt at that problem. It is **experimental**
+and open source under the MIT licence.
 
 ## The idea
 
@@ -175,8 +174,7 @@ These are design choices, written down in the repo:
   agent treat it as an order.
 - **Line endings matter.** Converting LF to CRLF changes the pins; the README shows the
   `.gitattributes` setting that prevents it.
-- **Known defects are open,** listed in the repo's test report. The Windows ARM64 binary hasn't been
-  tested.
+- **The Windows ARM64 binary hasn't been tested.**
 
 ## Is it worth it?
 

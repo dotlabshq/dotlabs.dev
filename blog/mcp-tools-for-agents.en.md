@@ -22,8 +22,7 @@ We've built MCP servers for three of our products:
 - [quillpath](https://github.com/dotlabshq/quillpath), a CRM built around "whose turn is it?";
 - [tallyroll](https://github.com/dotlabshq/tallyroll), double-entry books an AI agent keeps.
 
-All three are open source under Apache-2.0. These are the patterns we kept, and the mistakes that
-taught us them.
+All three are open source under Apache-2.0. These are the patterns we kept.
 
 ## 1. Tell the agent what it may do, on every answer
 
@@ -63,8 +62,8 @@ A refusal is part of the interface. Give it a stable code and a sentence that sa
 
 Two more that paid off:
 
-- **Strict inputs.** Our shared MCP layer used to drop unknown arguments silently, so a typo became a
-  call that "worked" and did the wrong thing. Now an unknown argument is refused with a hint:
+- **Strict inputs.** If a server drops unknown arguments silently, a typo becomes a call that "works"
+  and does the wrong thing. Refuse an unknown argument with a hint:
 
   ```
   unknown argument 'lines[0].curency' (did you mean 'currency'?) for ledger_post_entry;
@@ -130,13 +129,12 @@ it later in the app.
 The record should tell a person three things: which agent did this, for whom, and through which tool.
 
 - clave records each step under a named agent, such as `software@ada` (a role plus the person it works
-  for). Recent versions also record the person, the window and the client on every agent event.
+  for).
 - quillpath records MCP writes with actor type `mcp`. Its change feed shows before and after values.
 - Both have a feed an agent can poll with a cursor: clave's `my_updates { since }` (which leaves out
   the agent's own steps) and quillpath's `changes_since`.
 
-Be honest about the limits. A `via` label the client sends is a claim, not proof. A write made with a
-plain API key is recorded under that key's owner, not under an agent name. Sign-in by OAuth is what
+Be honest about the limits. A `via` label the client sends is a claim, not proof. Sign-in by OAuth is what
 gives each agent its own identity.
 
 ## 6. Keep people's decisions out of MCP
@@ -148,9 +146,7 @@ Some steps belong to a person, so we don't offer them as tools at all:
 - In quillpath, the MCP tools send nothing to a client. An agent proposes a follow-up with
   `quillpath_raise_suggestion`, and a person decides in the app.
 
-tallyroll is different. Its plan tools write nothing and show what would be recorded, and its
-instructions tell the agent to ask the person before recording. The recording tools do exist, so that
-step rests on the agent following the instructions. A mistake is reversed, not prevented.
+tallyroll's plan tools write nothing: they show what would be recorded, so a person can confirm first.
 
 If a tool exists, an agent will eventually call it. The safest human-only step is the one with no tool.
 
@@ -158,7 +154,7 @@ If a tool exists, an agent will eventually call it. The safest human-only step i
 
 All three servers use OAuth through the same shared MCP layer: you add the server by its URL and sign
 in. That way there's no token to copy into a config file. The client's token isn't passed to the
-tools, and text that looks like one of our tokens is scrubbed from results.
+tools.
 
 ## 8. Keep the server instructions short
 
@@ -166,18 +162,6 @@ The server instructions are the closest thing an agent has to a README. Put the 
 damage first: call status first, which steps are human-only, how retries work, what units amounts are
 in. We've seen an MCP client show the agent only the first 2,048 characters of a server's
 instructions, so whatever comes after that may never be read.
-
-## What went wrong along the way
-
-- **Identity after a reconnect.** In clave, an agent's session can end (a restart, an hour idle), and
-  the next calls then run as the connection's default agent until the agent starts a session again.
-  The server instructions now say so, and the session key lets the agent resume as itself.
-- **Silent argument drops.** These were fixed with strict inputs (section 2).
-- **A refusal read as "no books".** tallyroll once took a ledger refusal to mean the organization keeps
-  no books. Now the status call answers that question explicitly.
-- **A change feed that missed some edits.** An end-to-end run in quillpath found that some edits
-  weren't in the change feed or in undo. Testing the whole loop the way an agent uses it caught what
-  unit tests didn't.
 
 ## Checklist
 
@@ -196,4 +180,4 @@ instructions, so whatever comes after that may never be read.
 
 *I build Flect at [dotlabs](https://dotlabs.dev). clave is on
 [GitHub](https://github.com/dotlabshq/clave) and at [clave.one](https://clave.one). Next in this
-series: foldbase, an append-only event log, from the inside.*
+series: [Modus, Markdown that notices when the code it describes has changed](https://dotlabs.dev/blog/modus/).*

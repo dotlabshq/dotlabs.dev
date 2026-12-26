@@ -1,6 +1,6 @@
 ---
 title: "Don't hand apps their database passwords: bindings by name, one scoped credential per resource"
-description: "On Flect, an app's environment holds no database URL, no Redis password and no S3 key. It holds one narrow token and asks for its database by name at runtime. How bindings work, what each credential can reach, and the bug that enforcement turned up."
+description: "On Flect, an app's environment holds no database URL, no Redis password and no S3 key. It holds one narrow token and asks for its database by name at runtime. How bindings work and what each credential can reach."
 date: 2026-12-22
 author: hwbates
 lang: en
@@ -69,8 +69,7 @@ plus the app's own settings and secrets. No connection strings, no passwords, no
 When the app calls `env.db("DB")`, the SDK sends its token to the platform's broker and gets back a
 **manifest**: where to connect and with what. The connection details live only in the process's
 memory, inside the SDK's cache and the client object. Dump the environment and you find the token,
-not the credentials. The token still matters: whoever holds it can resolve that app's bindings until
-it is revoked, so it is kept narrow.
+not the credentials.
 
 ## The one token
 
@@ -81,7 +80,7 @@ it is revoked, so it is kept narrow.
 - **It is bound to one scope and one app.** It cannot resolve anything outside that scope.
 - **It is replaced on every deploy.** The old one is revoked once the new deployment is submitted. If
   the submit fails, the new one is revoked instead.
-- **It is revoked when the app is deleted**, and it expires after 90 days at most.
+- **It is revoked when the app is deleted**, and it expires.
 
 ## What each credential can reach
 
@@ -93,34 +92,20 @@ Behind every binding is a credential scoped to **exactly one resource**:
 | KV (Valkey) | an ACL user | keys under one prefix |
 | Object storage (Garage) | an access key | one bucket, without owner rights |
 
-The database token's claims are small. This is the whole payload:
-
-```json
-{ "p": { "rw": { "ns": ["acme-notesdb-1a2b3c4d"] } } }
-```
-
 The KV user is limited to its key prefix. Administrative commands, and the commands that list keys or
 switch databases, are taken away.
 
-The app also doesn't see the tenant part of its names. The namespace, the key prefix and the bucket
-name all carry the tenant, and the SDK applies them for the app. App code just says `DB`.
-
-When we turned on the database check, we tested it from inside an app: its own database answered, a
-neighbour's namespace answered "doesn't exist", and no token got `401`.
+The app also doesn't see the tenant part of its names. App code just says `DB`.
 
 ## `uses`: least privilege inside one app
 
-Early on, any service of an app could resolve any of the app's bindings. A small frontend service had
-the same database access as the API behind it.
-
-Now each service lists the bindings it uses, and the broker holds it to that list. A service asking for one it
+Each service lists the bindings it uses, and the broker holds it to that list. A service asking for one it
 didn't list gets `403 BINDING_NOT_USED`, and that refusal is written to the audit log like every
 resolve.
 
 ## How the platform's own secrets get there
 
-The broker needs real keys: the key that signs database tokens, the admin credentials for each
-substrate. Those come from Vault. Nomad's workload identity logs the broker's task in to Vault, and
+The platform's own keys come from Vault. Nomad's workload identity logs the broker's task in to Vault, and
 Nomad templates write the keys as files into the task's `secrets/` directory, readable only by the
 task:
 
@@ -141,41 +126,17 @@ vault {
 The event log, which is our source of truth, stores references to secrets, not the secrets
 themselves.
 
-## The bug enforcement found
-
-Turning the database check on exposed a bug that had been sitting there quietly.
-
-`@hono/node-server`'s `serve()` replaces the global `Request` class. Our SDK's libSQL wrapper checked
-`input instanceof Request` before adding the `Authorization` header. Under hono that check was false,
-and the header was silently dropped. Nothing failed, because the database wasn't checking yet. The day
-it started checking, every query from a hono app would have got `401`.
-
-We caught it in the rollout check, not in production. The fix was to recognise a request by its shape
-instead of its class. The lesson: **a security check you haven't turned on yet is also a test you
-haven't run yet.** Turn it on somewhere real before you depend on it.
-
-## What's still on the list
-
-- **Rotation.** Today, in what we call Phase 1, the credentials behind a binding are long-lived: they
-  are issued per resource and are not rotated yet. Revoking the token stops new resolves; it does not
-  cancel a credential that was already handed out. The manifest carries an expiry and the SDK resolves
-  again before it runs out, but it gets the same credential back. Phase 2 is Vault dynamic credentials
-  that expire on their own; the broker's interface is built for it, the rest is not done yet.
-- **The docs.** Our public `flect.toml` reference still describes the old connection-string
-  variables. We are fixing that.
-
 ## Checklist
 
 1. Keep connection secrets out of the environment. Give the app one narrow token and resolve by name.
 2. The token resolves and does nothing else; tie it to one app; replace it on every deploy.
 3. One credential per resource, scoped to that resource: a namespace, a key prefix, a bucket.
-4. Take listing and switching away from KV users (`-keys`, `-scan`, `-select`).
+4. Take listing and switching away from KV users.
 5. Hide the tenant part of names from app code.
 6. Per-service `uses`, with refusals audited.
 7. Platform keys from Vault as files in `secrets/`, mode `0400`, rather than in job env.
-8. Turn enforcement on in a real environment early: it finds bugs.
 
 ---
 
-*I build Flect at [dotlabs](https://dotlabs.dev). Next in this series: a postmortem, the 1 MiB
-certificate store that stopped our edge.*
+*I build Flect at [dotlabs](https://dotlabs.dev). Next in this series: [letting agents claim work
+without losing control](https://dotlabs.dev/blog/agents-claim-work/).*

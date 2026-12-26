@@ -1,6 +1,6 @@
 ---
 title: "Bir tenant içinde servis isimleri: http://api:8080 paylaşımlı bir kümede nasıl çözülüyor"
-description: "Eskiden her servise kardeşlerinin adreslerini ortam değişkeni olarak veriyorduk; her taşınma çağıranları yeniden başlatıyordu. Artık bir servis doğrudan http://api:8080'i çağırıyor. Nomad ve Cilium üzerinde, isimleri yalnızca çağıranın kendi tenant'ı ve kapsamı içinde cevaplayan küçük, node başına bir DNS çözücüsü."
+description: "Eskiden her servise kardeşlerinin adreslerini ortam değişkeni olarak veriyorduk; her taşınma çağıranları yeniden başlatıyordu. Artık bir servis doğrudan http://api:8080'i çağırıyor. Nomad ve Cilium üzerinde, isimleri yalnızca çağıranın kendi tenant'ı ve kapsamı içinde cevaplayan, node başına bir DNS çözücüsü."
 date: 2026-12-22
 author: hwbates
 lang: tr
@@ -16,11 +16,10 @@ Docker Compose'da bir servis diğerini adıyla çağırır: `http://api:8080`. B
 uygulamasının yan yana çalıştığı paylaşımlı bir kümede bu basit şey şaşırtıcı derecede zor. Kimin
 `api`'si? Cevap, kimin sorduğuna bağlı olmak zorunda.
 
-Bu yazı, deploy platformumuz [Flect](https://flect.cloud)'in `http://api:8080`'i yeni ağında nasıl
-çalışır hale getirdiğini anlatıyor. Bu ağ Nomad ile Cilium üzerinde çalışıyor (kurulumu 3. bölüm
-anlatıyor).
+Bu yazı, deploy platformumuz [Flect](https://flect.cloud)'in `http://api:8080`'i Nomad ile Cilium
+üzerinde nasıl çalışır hale getirdiğini anlatıyor (kurulumu 3. bölüm anlatıyor).
 
-## Eski yol: ortam değişkenlerinde adresler
+## Alışılmış yol: ortam değişkenlerinde adresler
 
 Bir servis kimi çağırdığını `flect.toml`'da beyan ediyordu:
 
@@ -58,7 +57,7 @@ veren bir DNS.
 ## Normal bir çözücü bunu neden yapamaz
 
 Bir DNS sunucusu bir soru görür, tenant görmez. `api`'yi iki çağırana farklı cevaplamak için çözücünün
-kimin sorduğunu bilmesi gerekir. Bu ağda bunu öğrenebiliyor: Cilium her endpoint'in adresini, Nomad
+kimin sorduğunu bilmesi gerekir. Nomad ile Cilium üzerinde bunu öğrenebiliyor: Cilium her endpoint'in adresini, Nomad
 da her allocation'ın tenant'ını ve kapsamını biliyor.
 
 Bu yüzden 3. bölümdeki node başına çalışan daemon
@@ -141,11 +140,8 @@ network {
 }
 ```
 
-Node başına tek çözücü, onun ayakta kalması gerektiği anlamına geliyor. Birkaç saniyede bir kendini
-UDP ve TCP üzerinden kontrol ediyor ve ancak ondan sonra systemd'ye canlı olduğunu söylüyor
-(`Type=notify`, `WatchdogSec=15s`). Takılan bir dinleyici 15 saniye içinde yeniden başlatılıyor.
-Tablosunu bir durum dosyasında tutuyor; böylece Nomad'a ulaşılamazken yeniden başlasa bile bilinen son
-durumdan cevap veriyor.
+Node başına tek çözücü, onun ayakta kalması gerektiği anlamına geliyor. Gözetim altında çalışıyor ve
+takılırsa yeniden başlatılıyor.
 
 ## Sağlık bilgisi Nomad'dan geliyor
 
@@ -154,8 +150,8 @@ sağlıklı işaretlenmiş olanlar. Kademeli bir deploy sırasında çağıranla
 Nomad onun sağlıklı olduğunu söylediğinde geçiyor.
 
 Bir boşluk var: deployment bittikten sonra Nomad sağlık değerlendirmeyi bırakıyor. Consul kontrol
-etmeye devam ediyor ama çözücü Consul'u okumuyor. Bu yüzden platform bu ağdaki her sağlık kontrolüne
-`check_restart` ekliyor:
+etmeye devam ediyor ama çözücü Consul'u okumuyor. Bu yüzden platform sağlık kontrollerine `check_restart`
+ekliyor:
 
 ```hcl
 check {
@@ -195,29 +191,10 @@ değil, bir tanımlayıcı. İmza anahtarlarını çekmek ise isimle yapılabili
 
 ## Sonuçlar
 
-Gerçek uygulamaları taşımadan önce bir deneme kapsamında yaklaşık bir gün denedik:
-
 - **Bir hedefi yeniden deploy etmek hiçbir çağıranı yeniden başlatmadı.** Önceden her çağıran yeniden
   başlıyordu.
 - **İki replikalı bir yeniden deploy sırasında 1.047 istek, 0 hata.** Eski ve yeni instance'lar
   yaklaşık bir saniye üst üste çalıştı.
-- Bir node'dan Nomad'a beş dakika ulaşılamazken dinleyici cevap vermeye devam etti: 31'de 31.
-- Bir endpoint 11 saniyede 20.000 sorgu gönderdi. Çağıran başına sınır bunların 1.159'unu düşürdü;
-  aynı node'daki başka bir tenant'ın servisi 150'de 150 cevap aldı, en yavaşı 33 ms'de.
-- Takılan bir dinleyici watchdog tarafından 15. saniyede yeniden başlatıldı.
-
-## Kaybettiğimiz ~28 saniye
-
-İlk node'u geçirirken önce eski çözücüyü adresten kaldırdık, sonra isim dinleyicisini başlattık.
-Uygulamaların DNS'i yaklaşık 28 saniye yoktu.
-
-Diğer node'larda tersini yaptık: önce dinleyiciyi başlat (adresi her 2 saniyede bir bağlamayı
-deniyor), sonra eski çözücüyü kaldır. Kesinti 2 saniyenin altına indi. Runbook artık şunu söylüyor:
-önce isimler açılır, sonra eski çözücü kapanır.
-
-Diğer ders alarmlarla ilgiliydi: öldürme ve takılma için hiçbir alarm çalmadı, çünkü watchdog ikisini
-de iki dakikalık "dinleyici kapalı" kuralından önce düzeltti. Her yeniden başlatmada çalan bir alarm
-ekledik.
 
 ## Kontrol listesi
 
@@ -229,7 +206,7 @@ ekledik.
 5. Sağlık bilgisi scheduler'dan, deployment sonrası için de `check_restart`.
 6. Çözmek erişmek değildir: ağ politikasını ayrı tutun.
 7. Çözücü değiştirirken: önce yenisini açın, sonra eskisini kapatın.
-8. Yalnızca "iki dakikadır kapalı" için değil, yeniden başlatmalar için de alarm kurun.
+8. Yalnızca kesinti için değil, yeniden başlatmalar için de alarm kurun.
 
 ---
 

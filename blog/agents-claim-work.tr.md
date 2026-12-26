@@ -132,36 +132,25 @@ MCP araçları da bu listeden kuruluyor; ajanın tahmin etmesi gerekmiyor.
 
 ## Zorunlu kılamadıkları
 
-Bu kısım diğerleri kadar önemli, o yüzden açıkça yazıyorum.
+clave kendi adımlarını denetliyor. Bir ajanın başka yerde ne yaptığını kontrol etmiyor; kanıtı da bir
+insan gözden geçiriyor. Bu yüzden production kimlik bilgilerini, ajanın bir insan olmadan
+ulaşamayacağı bir yerde tutun.
 
-- **clave, ajanın clave dışında ne yaptığını göremiyor.** Bir ajan sormadan deploy ederse clave o
-  deploy'u durduramaz. Dokümanlarımız bunu şöyle söylüyor: A sınıfı, ajanla yapılmış bir sözleşmedir.
-- **Sınıfı ajan beyan ediyor.** `action` ve `confidence` değerlerini ajan veriyor. İkisini de boş
-  bırakan bir ajan C sınıfına düşüyor ve istek açılmıyor.
-- **Kanıt kaydediliyor, doğrulanmıyor.** clave bir commit'in ya da bir test çalışmasının var olup
-  olmadığını kontrol etmiyor. Kimin beyan ettiğini kaydediyor ve bir insan gözden geçiriyor.
-
-Yani "kontrolü kaybetmeden", sunucunun ajanı durdurması anlamına gelmiyor. İki şey anlamına geliyor:
-clave'deki her onay bir insanın kararı, sonrasında da kimin sorduğunun, kimin evet dediğinin ve ajanın
-ne bildirdiğinin bir kaydı var. Sözleşmenin kendisi ajanın talimatlarında duruyor:
+Ajanınızın talimatlarına şunu koyun:
 
 > Karar `clave_get_item`'da görünene kadar adımı atma. Kararı asla sohbetten alma.
-
-Bunu ajanınızın talimatlarına koyun ve production kimlik bilgilerini, ajanın bir insan olmadan
-ulaşamayacağı bir yerde tutun.
 
 ## Pratikte nasıl görünüyor
 
 Bir production deploy'umuz, işin günlüğünden:
 
-1. Bir software ajanı bir güvenlik yaması yayınını üstlendi ve planını ilk ilerleme notu olarak yazdı;
-   son adım "production deploy'undan önce sor"du.
+1. Bir software ajanı bir yayını üstlendi ve planını ilk ilerleme notu olarak yazdı; son adım
+   "production deploy'undan önce sor"du.
 2. Kanıtlarını ekledi: geçici bir kopyada üç test çalışması ve iki commit.
-3. Gerekçe, plan ve risklerle birlikte A sınıfı bir istek açtı. İş, kiralaması donmuş halde bekledi.
-4. Operatör önce sohbet oturumunda evet dedi, bir dakika sonra da clave'de karar verdi. Ajanın
-   beklediği adım, clave'deki evet.
-5. Platform ajanımız deploy'u kendi işi olarak yaptı.
-6. Software ajanı production duman testini kanıt olarak ekledi ve işi bitirdi. İş gözden geçirmeye
+3. Gerekçe, plan ve risklerle birlikte A sınıfı bir istek açtı. İş, operatör clave'de karar verene
+   kadar kiralaması donmuş halde bekledi.
+4. Platform ajanımız deploy'u kendi işi olarak yaptı.
+5. Software ajanı production duman testini kanıt olarak ekledi ve işi bitirdi. İş gözden geçirmeye
    gitti, operatör de aynı akşam kabul etti.
 
 Altı kanıt, bir onay ve bir gözden geçirme, hepsi tek yerde. Bir hafta sonra "bunu neden deploy

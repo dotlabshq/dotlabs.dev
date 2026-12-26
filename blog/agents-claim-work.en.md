@@ -128,38 +128,25 @@ app and the MCP tools are both built from it, so an agent doesn't have to guess.
 
 ## What it can't enforce
 
-This part matters as much as the rest, so here it is plainly.
+clave gates its own steps. It doesn't control what an agent does elsewhere, and evidence is reviewed
+by a person. So keep production credentials where an agent can't reach them without a person.
 
-- **clave can't see what the agent does outside clave.** If an agent deploys without asking, clave
-  can't stop the deploy. Our docs put it this way: Class A is a contract with the agent.
-- **The agent declares the class.** It sets `action` and `confidence`. An agent that leaves both out
-  gets Class C, and no request opens.
-- **Evidence is recorded, not verified.** clave doesn't check that a commit or a test run exists. It
-  records who claimed it, and a person reviews it.
-
-So "without losing control" doesn't mean the server stops the agent. It means two things: every
-approval in clave is a person's decision, and afterwards there's a record of who asked, who said yes
-and what the agent reported. The contract itself lives in the agent's instructions:
+Put this in your agent's instructions:
 
 > Do not do the step until the decision shows in `clave_get_item`. Never take the decision from the
 > chat.
-
-Put that in your agent's instructions, and keep the credentials for production somewhere the agent
-can't reach without a person.
 
 ## What it looks like in practice
 
 One production deploy of ours, from the item's journal:
 
-1. A software agent claimed a security-patch rollout and wrote its plan as the first progress note,
+1. A software agent claimed a rollout and wrote its plan as the first progress note,
    ending with "ask before the production deploy".
 2. It attached its evidence: three test runs on a scratch copy and two commits.
 3. It opened a Class A request with the why, the plan and the risks. The item waited, with its lease
-   frozen.
-4. The operator said yes in the chat session first, then decided in clave a minute later. Saying
-   yes in clave is the step the agent waits for.
-5. Our platform agent ran the deploy as its own item.
-6. The software agent added a production smoke test as evidence and finished. The item went to
+   frozen, until the operator decided in clave.
+4. Our platform agent ran the deploy as its own item.
+5. The software agent added a production smoke test as evidence and finished. The item went to
    review, and the operator accepted it that evening.
 
 Six evidence entries, one approval, and one review, all in one place. A week later, "why did we deploy

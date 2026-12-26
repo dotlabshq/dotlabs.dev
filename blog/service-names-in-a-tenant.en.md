@@ -1,6 +1,6 @@
 ---
 title: "Service names inside a tenant: how http://api:8080 resolves on a shared cluster"
-description: "We used to hand every service its siblings' addresses as environment variables, and every move restarted the callers. Now a service just calls http://api:8080. How a small per-node DNS resolver answers names only inside the caller's own tenant and scope, on Nomad and Cilium."
+description: "We used to hand every service its siblings' addresses as environment variables, and every move restarted the callers. Now a service just calls http://api:8080. How a per-node DNS resolver answers names only inside the caller's own tenant and scope, on Nomad and Cilium."
 date: 2026-12-22
 author: hwbates
 lang: en
@@ -16,10 +16,10 @@ In Docker Compose, a service calls another by its name: `http://api:8080`. On a 
 many customers' apps side by side, that simple thing is surprisingly hard. Whose `api`? The answer has
 to depend on who is asking.
 
-This post is how [Flect](https://flect.cloud), our deploy platform, made `http://api:8080` work on its
-newer network, which runs Nomad with Cilium (episode 3 covers that setup).
+This post is how [Flect](https://flect.cloud), our deploy platform, made `http://api:8080` work on Nomad
+with Cilium (episode 3 covers that setup).
 
-## The old way: addresses in environment variables
+## The usual way: addresses in environment variables
 
 A service declared who it calls in `flect.toml`:
 
@@ -56,7 +56,7 @@ No internal load balancer, no sidecar proxy, no virtual IPs. Only DNS, answered 
 ## Why a normal resolver can't do this
 
 A DNS server sees a question, not a tenant. To answer `api` differently for two callers, the resolver
-has to know who is asking. On this network it can find out, because Cilium knows every endpoint's
+has to know who is asking. On Nomad with Cilium it can find out, because Cilium knows every endpoint's
 address and Nomad knows every allocation's tenant and scope.
 
 So we added a DNS listener to [nomad-cilium-operator](https://github.com/dotlabshq/nomad-cilium-operator),
@@ -137,10 +137,7 @@ network {
 }
 ```
 
-One resolver per node means it has to stay up. It checks itself every few seconds over UDP and TCP,
-and only then tells systemd it is alive (`Type=notify`, `WatchdogSec=15s`). A hung listener is
-restarted within 15 seconds. It keeps its table in a state file, so a restart while Nomad is
-unreachable still answers from the last known state.
+One resolver per node means it has to stay up. It is supervised and restarted if it hangs.
 
 ## Health comes from Nomad
 
@@ -148,8 +145,7 @@ The resolver answers with instances Nomad considers healthy: running, and marked
 deployment. During a rolling deploy, callers move to a new instance only once Nomad says it's healthy.
 
 There is a gap: after the deployment finishes, Nomad stops judging health. Consul keeps checking, but
-the resolver doesn't read Consul. So the platform adds `check_restart` to every health check on this
-network:
+the resolver doesn't read Consul. So the platform adds `check_restart` to its health checks:
 
 ```hcl
 check {
@@ -189,27 +185,9 @@ not an address. Fetching the signing keys can go by name.
 
 ## Results
 
-We tried it on a trial scope for about a day before moving real apps:
-
 - **Redeploying a target restarted no callers.** Before, every caller restarted.
 - **1,047 requests during a two-replica redeploy, 0 failed.** Old and new instances overlapped for
   about a second.
-- With Nomad unreachable for five minutes from one node, the listener kept answering: 31 of 31.
-- One endpoint sent 20,000 queries in 11 seconds. The per-caller limit dropped 1,159 of them; another
-  tenant's service on the same node got 150 of 150 answers, the slowest in 33 ms.
-- A hung listener was restarted by the watchdog at 15 seconds.
-
-## The ~28 seconds we lost
-
-Switching the first node, we took the old resolver off the address, then started the names listener.
-App DNS was gone for about 28 seconds.
-
-On the other nodes we did it the other way round: start the listener first (it retries binding the
-address every 2 seconds), then take the old resolver off. The gap went under 2 seconds. The runbook now
-says: names on, then the old resolver off.
-
-The other lesson was about alerts: no alert fired for the kill or the hang, because the watchdog fixed
-both before a two-minute "listener down" rule could. We added an alert that fires on any restart.
 
 ## Checklist
 
@@ -221,7 +199,7 @@ both before a two-minute "listener down" rule could. We added an alert that fire
 5. Health from the scheduler, plus `check_restart` for after the deployment.
 6. Resolving is not reaching: keep the network policy separate.
 7. When switching resolvers: new one on first, old one off second.
-8. Alert on restarts, not only on "down for two minutes".
+8. Alert on restarts, not only on downtime.
 
 ---
 
