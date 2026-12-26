@@ -103,12 +103,11 @@ group "api" {
 }
 ```
 
-Two lines in there cost us real time:
+Two lines in there matter:
 
 - **`"cniVersion": "1.0.0"`, not `0.3.1`.** Version 0.3.1 has no CNI `CHECK`. When a Nomad client
   restarts, it checks the networks of the allocations it already runs; without `CHECK` it re-runs
-  `ADD`, which fails because the interface already exists, and Nomad kills the allocation. A routine
-  client restart took down every Cilium allocation on that node until we changed one number.
+  `ADD`, which fails because the interface already exists, and Nomad kills the allocation.
 - **`address_mode = "alloc"`.** Traffic that comes in through a host port arrives at the app with the
   identity of a remote node, and default-deny policy drops it. Register and health-check the endpoint
   address itself.
@@ -155,8 +154,7 @@ A few design choices matter more than the code:
   to react faster, and resyncs every five minutes. If it misses an event, the next pass fixes it.
 - **Fail closed.** A missing required key means no labels, so the endpoint stays at `reserved:init`
   and reaches nothing. The operator never invents a default.
-- **A host service, not a Nomad job.** The agent socket can relabel *any* endpoint on the node.
-  Mounting it into a job means allowing host volumes for jobs; we'd rather not.
+- **A host service, not a Nomad job.** It needs the agent's socket, and jobs should not have that.
 
 ### The namespace trick
 
@@ -198,7 +196,7 @@ repo's compatibility notes.
 
 ## Where policy comes from in Flect
 
-On Flect's newer network, apps declare who they call in `flect.toml`. The platform turns that into one policy per app:
+On Flect, apps declare who they call in `flect.toml`. The platform turns that into one policy per app:
 ingress from its callers on its port, egress to its callees on theirs. Before a job is submitted, the
 platform waits until every Cilium node has acknowledged the new policy revision. The order is: widen
 the policy, deploy, then narrow it.

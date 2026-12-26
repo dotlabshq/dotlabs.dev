@@ -23,8 +23,7 @@ eder. Bağlantı koparsa tekrar dener. Emin değilse başka bir şey dener.
 - [tallyroll](https://github.com/dotlabshq/tallyroll): bir yapay zekâ ajanının tuttuğu çift taraflı
   defter.
 
-Üçü de Apache-2.0 ile açık kaynak. Aşağıdakiler elimizde kalan kalıplar ve bize bunları öğreten
-hatalar.
+Üçü de Apache-2.0 ile açık kaynak. Aşağıdakiler elimizde kalan kalıplar.
 
 ## 1. Ajana neye izni olduğunu her cevapta söyleyin
 
@@ -64,9 +63,8 @@ Bir ret, arayüzün parçası. Ona sabit bir kod ve sonra ne yapılacağını s�
 
 İşe yarayan iki şey daha:
 
-- **Katı girdiler.** Ortak MCP katmanımız eskiden bilinmeyen argümanları sessizce atıyordu; bir yazım
-  hatası "çalışan" ama yanlış şeyi yapan bir çağrıya dönüşüyordu. Artık bilinmeyen bir argüman bir
-  ipucuyla reddediliyor:
+- **Katı girdiler.** Sunucu bilinmeyen argümanları sessizce atarsa, bir yazım hatası "çalışan" ama
+  yanlış şeyi yapan bir çağrıya dönüşür. Bilinmeyen bir argümanı bir ipucuyla reddedin:
 
   ```
   unknown argument 'lines[0].curency' (did you mean 'currency'?) for ledger_post_entry;
@@ -133,14 +131,13 @@ sonra uygulamada temizliyor.
 Kayıt bir kişiye üç şey söylemeli: bunu hangi ajan yaptı, kimin adına ve hangi araç üzerinden.
 
 - clave her adımı `software@ada` gibi adı olan bir ajanın altında kaydediyor (bir rol ve adına
-  çalıştığı kişi). Yeni sürümler her ajan olayında kişiyi, pencereyi ve istemciyi de kaydediyor.
+  çalıştığı kişi).
 - quillpath MCP yazmalarını aktör türü `mcp` ile kaydediyor. Değişiklik akışı önceki ve sonraki
   değerleri gösteriyor.
 - İkisinde de ajanın bir imleçle sorgulayabileceği bir akış var: clave'in `my_updates { since }`
   aracı (ajanın kendi adımlarını dışarıda bırakıyor) ve quillpath'in `changes_since` aracı.
 
-Sınırlar konusunda dürüst olun. İstemcinin gönderdiği bir `via` etiketi bir beyan; kanıt değil. Düz
-bir API anahtarıyla yapılan bir yazma, bir ajan adının değil, o anahtarın sahibinin altında kaydediliyor.
+Sınırlar konusunda dürüst olun. İstemcinin gönderdiği bir `via` etiketi bir beyan; kanıt değil.
 Her ajana kendi kimliğini veren, OAuth ile oturum açmak.
 
 ## 6. İnsanların kararlarını MCP'nin dışında tutun
@@ -152,9 +149,8 @@ Bazı adımlar bir insana ait; o yüzden onları hiç araç olarak sunmuyoruz:
 - quillpath'te MCP araçları bir müşteriye hiçbir şey göndermiyor. Bir ajan `quillpath_raise_suggestion`
   ile bir takip öneriyor, bir insan da uygulamada karar veriyor.
 
-tallyroll farklı. Plan araçları hiçbir şey yazmıyor ve neyin kaydedileceğini gösteriyor; talimatları
-da ajana kaydetmeden önce kişiye sormasını söylüyor. Kayıt araçları ise var; bu yüzden o adım ajanın
-talimatlara uymasına dayanıyor. Bir hata önlenmiyor, ters kayıtla düzeltiliyor.
+tallyroll'un plan araçları hiçbir şey yazmıyor: neyin kaydedileceğini gösteriyor, böylece bir insan
+önce onaylayabiliyor.
 
 Bir araç varsa, bir ajan er ya da geç onu çağırır. En güvenli insan adımı, aracı olmayandır.
 
@@ -162,7 +158,7 @@ Bir araç varsa, bir ajan er ya da geç onu çağırır. En güvenli insan adım
 
 Üç sunucu da aynı ortak MCP katmanı üzerinden OAuth kullanıyor: sunucuyu URL'siyle ekleyip oturum
 açıyorsunuz. Böylece bir yapılandırma dosyasına kopyalanacak token yok. İstemcinin token'ı araçlara
-geçirilmiyor ve sonuçlardan, token'larımıza benzeyen metinler temizleniyor.
+geçirilmiyor.
 
 ## 8. Sunucu talimatlarını kısa tutun
 
@@ -170,19 +166,6 @@ Sunucu talimatları, bir ajanın README'ye en yakın şeyi. Zarar önleyen kural
 status çağrısı, hangi adımların yalnızca insana ait olduğu, tekrarların nasıl çalıştığı, tutarların
 hangi birimde olduğu. Bir MCP istemcisinin ajana bir sunucunun talimatlarının yalnızca ilk 2.048
 karakterini gösterdiğini gördük; sonrasında gelen hiç okunmayabilir.
-
-## Yol boyunca ters gidenler
-
-- **Yeniden bağlandıktan sonra kimlik.** clave'de bir ajanın oturumu bitebiliyor (bir yeniden başlatma,
-  bir saat hareketsizlik); sonraki çağrılar, ajan yeniden oturum başlatana kadar bağlantının varsayılan
-  ajanı olarak çalışıyor. Sunucu talimatları artık bunu söylüyor ve oturum anahtarı ajanın kendisi
-  olarak devam etmesini sağlıyor.
-- **Sessizce atılan argümanlar.** Katı girdilerle düzeltildi (2. bölüm).
-- **"Defter yok" diye okunan bir ret.** tallyroll bir keresinde bir defter reddini organizasyonun
-  defter tutmadığı şeklinde yorumladı. Artık status çağrısı bu soruyu açıkça cevaplıyor.
-- **Bazı düzenlemeleri kaçıran bir değişiklik akışı.** quillpath'te uçtan uca bir deneme, bazı
-  düzenlemelerin değişiklik akışında ve geri almada olmadığını buldu. Tüm döngüyü bir ajanın
-  kullandığı gibi test etmek, birim testlerinin yakalamadığını yakaladı.
 
 ## Kontrol listesi
 
@@ -201,5 +184,5 @@ karakterini gösterdiğini gördük; sonrasında gelen hiç okunmayabilir.
 ---
 
 *Flect'i [dotlabs](https://dotlabs.dev)'te geliştiriyorum. clave [GitHub](https://github.com/dotlabshq/clave)'da
-ve [clave.one](https://clave.one)'da. Serinin sonraki yazısı: içeriden foldbase, yalnızca eklenen bir olay
-kaydı.*
+ve [clave.one](https://clave.one)'da. Serinin sonraki yazısı: [Modus, anlattığı kod değiştiğinde bunu
+fark eden Markdown](https://dotlabs.dev/tr/blog/modus/).*

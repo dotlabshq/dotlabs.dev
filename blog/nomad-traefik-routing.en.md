@@ -1,6 +1,6 @@
 ---
-title: "Routing on Nomad with Traefik: Consul tags, automatic TLS, and the 404s we shipped with every deploy"
-description: "How Flect routes HTTP to apps on a Nomad cluster with Traefik and Consul tags, gets certificates for its own and customers' domains, and why every deploy briefly broke unrelated routes until we fixed four things."
+title: "Routing on Nomad with Traefik: Consul tags, automatic TLS, and deploys that break routes they did not touch"
+description: "How Flect routes HTTP to apps on a Nomad cluster with Traefik and Consul tags, gets certificates for its own and customers' domains, why a deploy can briefly break unrelated routes, and the four fixes."
 date: 2026-12-22
 author: hwbates
 lang: en
@@ -10,14 +10,14 @@ episode: 1
 status: published
 ---
 
-# Routing on Nomad with Traefik: Consul tags, automatic TLS, and the 404s we shipped with every deploy
+# Routing on Nomad with Traefik: Consul tags, automatic TLS, and deploys that break routes they did not touch
 
 We run [Flect](https://flect.cloud), our deploy platform, on HashiCorp Nomad. You describe an
 app in a `flect.toml`, run `flect deploy`, and it gets a URL with TLS. Underneath there is no
 Kubernetes and no ingress controller: just Nomad, Consul and Traefik.
 
-This post shows how that routing works, with the config you can copy, and the bug that made
-every deploy break *other* apps' routes for up to a minute and a half.
+This post shows how that routing works, with the config you can copy, and why a deploy can
+break *other* apps' routes, and how to stop it.
 
 ## The path of a request
 
@@ -131,24 +131,24 @@ traefik.http.routers.acme-challenge.priority=200000
 Priority `200000` puts it above the edges' HTTP→HTTPS redirect (`100000`), so the challenge is
 answered over plain HTTP instead of being redirected.
 
-## The bug: every deploy broke routes it did not touch
+## The bug: a deploy can break routes it did not touch
 
-One day we deployed a new version of one web app. Nothing else changed. For about 40 seconds,
-paths of *other* services on the same host answered 404 and 502. The next day, 90 seconds. A few
-days later, adding one service to an app took three other paths down for 54–74 seconds each.
+Deploy a new version of one web app and change nothing else, and paths of *other* services on the
+same host can answer 404 and 502 for a while. Adding one service to an app can take other paths
+down too.
 
-It was not one bug. It was four, stacked.
+It is not one bug. It is four, stacked.
 
-**1. The old instance left before the new one was ready.** With one replica and Nomad's default
-rolling update, the old allocation stopped first. The service vanished from Consul, Traefik
-removed its router, and its path fell through to the next matching router: the host's catch-all.
+**1. The old instance leaves before the new one is ready.** With one replica and Nomad's default
+rolling update, the old allocation stops first. The service vanishes from Consul, Traefik
+removes its router, and its path falls through to the next matching router: the host's catch-all.
 404.
 
-**2. Instances died while Traefik still sent them traffic.** When an allocation stops, it leaves
-Consul at once, but Traefik only learns that on its next refresh. Requests in between went to a
-process that was gone. 502.
+**2. Instances die while Traefik still sends them traffic.** When an allocation stops, it leaves
+Consul at once, but Traefik only learns that on its next refresh. Requests in between go to a
+process that is gone. 502.
 
-**3. A restart chain.** Our apps found each other through addresses rendered into an env file:
+**3. A restart chain.** Say your apps find each other through addresses rendered into an env file:
 
 ```hcl
 template {
@@ -161,13 +161,13 @@ EOT
 }
 ```
 
-When `shop-api` moved to a new port, every caller re-rendered the file and **restarted**, and each
-restart was its own trip out of and back into Consul. That is how deploying one service took down
-paths of services that had not changed. (Two services that called each other once restarted each
+When `shop-api` moves to a new port, every caller re-renders the file and **restarts**, and each
+restart is its own trip out of and back into Consul. That is how deploying one service takes down
+paths of services that have not changed. (Two services that call each other can restart each
 other in a loop.)
 
-**4. Traefik was 15 seconds behind.** Without `watch`, the Consul catalog provider polls every
-15 seconds. Every "gone" and every "back" was seen up to 15 seconds late, on top of everything
+**4. Traefik is 15 seconds behind.** Without `watch`, the Consul catalog provider polls every
+15 seconds. Every "gone" and every "back" is seen up to 15 seconds late, on top of everything
 above.
 
 ## The fixes
@@ -198,7 +198,7 @@ task "app" {
 ```
 
 Nomad deregisters the service, waits five seconds, *then* stops the task. Together with a 5 s
-health-check interval (it was 15 s), the window for a 502 closes.
+health-check interval, the window for a 502 closes.
 
 **Fix 3 — damp the restart chain.** A `wait` on the template folds a burst of changes into one
 render, and an in-place restart of a dependency no longer restarts its callers:
@@ -213,14 +213,6 @@ wait {
 **Fix 4 — `watch: true`.** With `watch`, Traefik uses Consul blocking queries and sees a change
 in about a second instead of up to fifteen. `refreshInterval: 5s` stays as a fallback. If you run
 Traefik on Consul and change one line after reading this, make it this one.
-
-## What is still not perfect
-
-Fix 3 damps the chain; it does not remove it. A service that gets its dependencies' addresses
-through a template still restarts when a dependency really moves, and on our older network setup
-that still shows as a gap of up to about 12 seconds. The real fix is to stop injecting addresses
-at all and call services by a stable name. That is how Flect works on its newer network, and it
-is the subject of a later post in this series.
 
 ## Checklist
 

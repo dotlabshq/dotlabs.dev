@@ -44,3 +44,23 @@ status = 302
 from   = "/tr/blog/append-only-event-log"
 to     = "/tr/blog/"
 status = 302
+
+[[page.redirects]]
+from   = "/blog/certificate-store-postmortem/"
+to     = "/blog/"
+status = 302
+
+[[page.redirects]]
+from   = "/blog/certificate-store-postmortem"
+to     = "/blog/"
+status = 302
+
+[[page.redirects]]
+from   = "/tr/blog/certificate-store-postmortem/"
+to     = "/tr/blog/"
+status = 302
+
+[[page.redirects]]
+from   = "/tr/blog/certificate-store-postmortem"
+to     = "/tr/blog/"
+status = 302

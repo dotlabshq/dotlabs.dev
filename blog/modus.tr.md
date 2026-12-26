@@ -18,9 +18,8 @@ Bir README, sunucunun 3000 portunu dinlediğini söylüyor. Biri yapılandırmay
 hâlâ 3000 diyor. Onu okuyan bir insan uyumsuzluğu fark edebilir. Bir kodlama ajanı ise işe başlamadan
 önce `AGENTS.md`'yi okuyor ve yazanı olduğu gibi kabul edebiliyor.
 
-[Modus](https://github.com/dotlabshq/modus) bu soruna yönelik denememiz. **Deneysel** ve **"Modus"
-geçici bir ad**: var olan başka projelerle çakışıyor, yani değişebilir. MIT lisansıyla açık
-kaynak.
+[Modus](https://github.com/dotlabshq/modus) bu soruna yönelik denememiz. **Deneysel** ve MIT
+lisansıyla açık kaynak.
 
 ## Fikir
 
@@ -176,8 +175,7 @@ Bunlar repoda yazılı tasarım tercihleri:
   bunu bir emir gibi uygulamasına izin vermeyin.
 - **Satır sonları önemli.** LF'den CRLF'ye dönüştürmek pin'leri değiştiriyor; README bunu önleyen
   `.gitattributes` ayarını gösteriyor.
-- **Bilinen hatalar açık;** repodaki test raporunda listeleniyor. Windows ARM64 binary'si test
-  edilmedi.
+- **Windows ARM64 binary'si test edilmedi.**
 
 ## Değer mi?
 

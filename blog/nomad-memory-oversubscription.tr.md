@@ -1,6 +1,6 @@
 ---
 title: "Nomad'da bellek overcommit'i: memory, memory_max ve etraflarındaki korumalar"
-description: "Uygulamalarımız ayırdıkları belleğin beşte birini kullanıyordu ve Nomad yarı boş node'lara yeni job yerleştirmeyi bırakmıştı. Node boyutu konusunda scheduler'a yalan söylemekten Nomad'ın kendi bellek oversubscription özelliğine nasıl geçtiğimiz, ve bir ani yükselişin node'u düşürmemesi için önce neler kurduğumuz."
+description: "Uygulamalarımız ayırdıkları belleğin beşte birini kullanıyordu; scheduler'a göre node'lar doluydu, oysa RAM'in çoğu boşta duruyordu. Node boyutu konusunda scheduler'a yalan söylemekten Nomad'ın kendi bellek oversubscription özelliğine nasıl geçtiğimiz, ve bir ani yükselişin node'u düşürmemesi için önce neler kurduğumuz."
 date: 2026-12-22
 author: hwbates
 lang: tr
@@ -46,8 +46,7 @@ client {
 Bunu adım adım artırdık; sonunda Nomad node'da gerçek RAM'in yaklaşık iki katı olduğuna
 inanıyordu. Job'lar yeniden yerleşti, o anlamda işe yaradı. Ama bu her job'a aynı anda uygulanan
 bir yalan: scheduler artık ne kadar bellek olduğunu bilmiyor, her uygulamanın eski sert sınırı
-duruyor ve hangi uygulamanın taşabileceğini hiçbir şey söylemiyor. Node iki kez yine "doldu";
-bir keresinde beş yeni servis hiç yerleşmedi.
+duruyor ve hangi uygulamanın taşabileceğini hiçbir şey söylemiyor.
 
 Yeni üç node'luk kümeyi kurarken `memory_total_mb`'yi bilerek boş bıraktık. Node doğruyu
 söylüyor. Neye ihtiyacı olduğunu job söylüyor.
@@ -87,8 +86,7 @@ nomad operator scheduler set-config -memory-oversubscription=true
 
 Nomad, `memory`'lerin toplamının node'a sığmasını sağlıyor. `memory_max`'ların toplamının
 sığmasını kimse sağlamıyor. Yeterince uygulama aynı anda taşarsa node'un kendisi tükeniyor ve
-kernel'in node genelindeki OOM killer'ı bir kurban seçiyor. Bir uygulamayı seçebilir. Consul
-agent'ınızı da seçebilir.
+kernel'in node genelindeki OOM killer'ı bir kurban seçiyor. O yüzden önce host'u koruyun.
 
 Nomad dokümanı bunu açıkça söylüyor: süren bir sıkışmada Nomad, oversubscribe edilmiş görevleri
 öldürüp başka node'lara taşıyabilir. Bu yüzden bayrağı açmadan önce üç şey yaptık.
@@ -141,25 +139,15 @@ azken yaşanan bir öldürme olağan değil. Bu yüzden ikisine ayrı alarm kuru
 
 ## Flect iki sayıyı nasıl belirliyor
 
-Flect'teki uygulamalar hâlâ tek bir sayı beyan ediyor: bellek sınırı. Gerisini platform
-türetiyor:
+Flect'teki uygulamalar hâlâ tek bir sayı beyan ediyor: bellek sınırı. Platform bu sınırın bir
+payını `memory` olarak ayırıyor, sınırın kendisini de `memory_max` yapıyor; uygulama bu sınıra kadar
+taşabiliyor.
 
-```ts
-function taskMemory(capMb: number, policy: { on: boolean; reservePct: number }) {
-  if (!policy.on) return { memoryMb: capMb }                         // eski davranış
-  const reserve = Math.max(FLOOR_MB, Math.ceil(capMb * policy.reservePct / 100))
-  if (reserve >= capMb) return { memoryMb: capMb }
-  return { memoryMb: reserve, memoryMaxMb: capMb }                   // bir kısmını ayır, sınıra kadar taş
-}
-```
-
-Etrafında üç kural var:
+Etrafında iki kural var:
 
 - **Rezervasyon payına bir taban, açılışta kontrol ediliyor.** Biri üzerinde anlaştığımızdan
   daha küçük bir pay ayarlarsa platform açılmayı reddediyor. Taban olmazsa "oranı biraz düşürelim"
   ile aşırı yüklenmiş bir küme arasında tek bir ortam değişkeni kalıyor.
-- **Görev başına bir tavan.** Çok büyük sınırlar tam rezervasyonla kalıyor; tek bir uygulama
-  node'un yarısına taşmayı planlayamıyor.
 - **Mevcut job'lar bir sonraki deploy'larında değişiyor**, hepsi birden değil.
 
 ## Kapatmak sıralı bir işlem

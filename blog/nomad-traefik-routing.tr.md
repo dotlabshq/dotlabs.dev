@@ -1,6 +1,6 @@
 ---
-title: "Nomad üzerinde Traefik ile yönlendirme: Consul etiketleri, otomatik TLS ve her deploy'da yaşadığımız 404'ler"
-description: "Flect, Nomad kümesindeki uygulamalara HTTP trafiğini Traefik ve Consul etiketleriyle nasıl yönlendiriyor, kendi ve müşterilerin alan adlarına nasıl sertifika alıyor; ve neden her deploy, dört şeyi düzeltene kadar ilgisiz route'ları kısa süreliğine bozdu."
+title: "Nomad üzerinde Traefik ile yönlendirme: Consul etiketleri, otomatik TLS ve dokunmadığı route'ları bozan deploy'lar"
+description: "Flect, Nomad kümesindeki uygulamalara HTTP trafiğini Traefik ve Consul etiketleriyle nasıl yönlendiriyor, kendi ve müşterilerin alan adlarına nasıl sertifika alıyor; bir deploy neden ilgisiz route'ları kısa süreliğine bozabiliyor ve dört düzeltme."
 date: 2026-12-22
 author: hwbates
 lang: tr
@@ -10,7 +10,7 @@ episode: 1
 status: published
 ---
 
-# Nomad üzerinde Traefik ile yönlendirme: Consul etiketleri, otomatik TLS ve her deploy'da yaşadığımız 404'ler
+# Nomad üzerinde Traefik ile yönlendirme: Consul etiketleri, otomatik TLS ve dokunmadığı route'ları bozan deploy'lar
 
 Deploy platformumuz [Flect](https://flect.cloud)'i HashiCorp Nomad üzerinde
 çalıştırıyoruz. Uygulamanızı bir `flect.toml` dosyasında tanımlıyorsunuz, `flect deploy`
@@ -18,7 +18,8 @@ diyorsunuz ve TLS'li bir adrese kavuşuyor. Altta Kubernetes ya da ingress contr
 yalnızca Nomad, Consul ve Traefik var.
 
 Bu yazıda bu yönlendirmenin nasıl çalıştığını, kopyalayabileceğiniz konfigürasyonla anlatıyorum.
-Bir de her deploy'un *başka* uygulamaların route'larını bir buçuk dakikaya kadar bozduğu hatayı.
+Bir de bir deploy'un neden *başka* uygulamaların route'larını bozabildiğini ve bunun nasıl
+önleneceğini.
 
 ## Bir isteğin yolu
 
@@ -132,26 +133,25 @@ traefik.http.routers.acme-challenge.priority=200000
 `200000` önceliği onu edge'lerin HTTP→HTTPS yönlendirmesinin (`100000`) üstüne koyuyor;
 doğrulama isteği yönlendirilmek yerine düz HTTP üzerinden cevaplanıyor.
 
-## Hata: her deploy, dokunmadığı route'ları bozuyordu
+## Hata: bir deploy, dokunmadığı route'ları bozabilir
 
-Bir gün tek bir web uygulamasının yeni sürümünü deploy ettik. Başka hiçbir şey değişmemişti.
-Aynı adresteki *diğer* servislerin path'leri yaklaşık 40 saniye boyunca 404 ve 502 döndü.
-Ertesi gün 90 saniye. Birkaç gün sonra bir uygulamaya tek bir servis eklemek, diğer üç path'i
-54–74 saniye boyunca düşürdü.
+Tek bir web uygulamasının yeni sürümünü deploy edip başka hiçbir şeyi değiştirmeseniz bile,
+aynı adresteki *diğer* servislerin path'leri bir süre 404 ve 502 dönebilir. Bir uygulamaya tek
+bir servis eklemek de başka path'leri düşürebilir.
 
-Tek bir hata değildi. Üst üste binmiş dört hataydı.
+Bu tek bir hata değil. Üst üste binmiş dört hata.
 
-**1. Eski instance, yenisi hazır olmadan gidiyordu.** Tek replika ve Nomad'ın varsayılan
-rolling update'i ile önce eski allocation duruyordu. Servis Consul'dan kayboluyor, Traefik
-router'ını siliyor ve path, eşleşen bir sonraki router'a düşüyordu: adresin genel yakalayıcısına.
+**1. Eski instance, yenisi hazır olmadan gidiyor.** Tek replika ve Nomad'ın varsayılan
+rolling update'i ile önce eski allocation duruyor. Servis Consul'dan kayboluyor, Traefik
+router'ını siliyor ve path, eşleşen bir sonraki router'a düşüyor: adresin genel yakalayıcısına.
 404.
 
-**2. Instance'lar, Traefik hâlâ onlara trafik gönderirken ölüyordu.** Bir allocation durduğunda
+**2. Instance'lar, Traefik hâlâ onlara trafik gönderirken ölüyor.** Bir allocation durduğunda
 Consul'dan hemen çıkıyor ama Traefik bunu ancak bir sonraki yenilemede öğreniyor. Aradaki
-istekler artık olmayan bir sürece gidiyordu. 502.
+istekler artık olmayan bir sürece gidiyor. 502.
 
-**3. Bir yeniden başlatma zinciri.** Uygulamalarımız birbirini bir env dosyasına yazılan
-adreslerle buluyordu:
+**3. Bir yeniden başlatma zinciri.** Uygulamalarınızın birbirini bir env dosyasına yazılan
+adreslerle bulduğunu düşünün:
 
 ```hcl
 template {
@@ -165,13 +165,13 @@ EOT
 ```
 
 `shop-api` yeni bir porta taşındığında onu çağıran her servis dosyayı yeniden üretip
-**yeniden başlıyordu**, ve her yeniden başlatma Consul'dan çıkıp geri girmek demekti. Tek bir
-servisi deploy etmek, değişmemiş servislerin path'lerini böyle düşürüyordu. (Birbirini çağıran
-iki servis bir keresinde birbirini sonsuz döngüde yeniden başlattı.)
+**yeniden başlıyor**, ve her yeniden başlatma Consul'dan çıkıp geri girmek demek. Tek bir
+servisi deploy etmek, değişmemiş servislerin path'lerini böyle düşürüyor. (Birbirini çağıran
+iki servis, birbirini döngü halinde yeniden başlatabilir.)
 
-**4. Traefik 15 saniye geriden geliyordu.** `watch` olmadan Consul catalog sağlayıcısı 15
+**4. Traefik 15 saniye geriden geliyor.** `watch` olmadan Consul catalog sağlayıcısı 15
 saniyede bir soruyor. Her "gitti" ve her "geldi", yukarıdakilerin üstüne 15 saniyeye kadar geç
-fark ediliyordu.
+fark ediliyor.
 
 ## Düzeltmeler
 
@@ -200,7 +200,7 @@ task "app" {
 ```
 
 Nomad servisin kaydını siliyor, beş saniye bekliyor, *sonra* görevi durduruyor. 5 saniyelik
-sağlık kontrolü aralığıyla birlikte (önceden 15 saniyeydi) 502 penceresi kapanıyor.
+sağlık kontrolü aralığıyla birlikte 502 penceresi kapanıyor.
 
 **Düzeltme 3 — zinciri yavaşlat.** Template'e eklenen bir `wait`, art arda gelen değişiklikleri
 tek bir üretime topluyor; bir bağımlılığın yerinde yeniden başlaması artık onu çağıranları
@@ -217,14 +217,6 @@ wait {
 ve bir değişikliği on beş saniye yerine yaklaşık bir saniyede görüyor. `refreshInterval: 5s`
 yedek olarak kalıyor. Traefik'i Consul ile kullanıyorsanız ve bu yazıdan sonra tek bir satır
 değiştirecekseniz, bu satır olsun.
-
-## Hâlâ mükemmel olmayan
-
-Düzeltme 3 zinciri yavaşlatıyor, ortadan kaldırmıyor. Bağımlılıklarının adreslerini template ile
-alan bir servis, bağımlılığı gerçekten taşındığında hâlâ yeniden başlıyor; eski ağ kurulumumuzda
-bu hâlâ 12 saniyeye kadar bir kesinti olarak görünüyor. Asıl çözüm, adres enjekte etmeyi
-tamamen bırakıp servisleri sabit bir isimle çağırmak. Flect yeni ağında böyle çalışıyor; bu,
-serinin ilerideki bir yazısının konusu.
 
 ## Kontrol listesi
 

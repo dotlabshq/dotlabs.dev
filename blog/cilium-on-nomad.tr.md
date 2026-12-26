@@ -106,13 +106,11 @@ group "api" {
 }
 ```
 
-Buradaki iki satır bize ciddi zaman kaybettirdi:
+Buradaki iki satır önemli:
 
 - **`0.3.1` değil, `"cniVersion": "1.0.0"`.** 0.3.1 sürümünde CNI `CHECK` yok. Nomad client'ı yeniden
   başladığında çalıştırdığı allocation'ların ağlarını kontrol ediyor; `CHECK` yoksa `ADD`'i yeniden
   çalıştırıyor, arayüz zaten var olduğu için bu başarısız oluyor ve Nomad allocation'ı öldürüyor.
-  Sıradan bir client yeniden başlatması, tek bir sayıyı değiştirene kadar o node'daki tüm Cilium
-  allocation'larını düşürdü.
 - **`address_mode = "alloc"`.** Host port üzerinden gelen trafik uygulamaya uzak bir node'un
   kimliğiyle ulaşıyor ve varsayılan-red politikası onu düşürüyor. Kaydı ve sağlık kontrolünü
   endpoint adresinin kendisi üzerinden yapın.
@@ -162,9 +160,8 @@ Birkaç tasarım kararı koddan daha önemli:
   sonraki tur düzeltiyor.
 - **Kapalı başarısız oluyor.** Zorunlu bir anahtar eksikse etiket yok; endpoint `reserved:init`'te
   kalıyor ve hiçbir yere erişemiyor. Operatör hiçbir zaman varsayılan bir değer uydurmuyor.
-- **Nomad job'ı değil, host servisi.** Agent soketi node'daki *herhangi* bir endpoint'in etiketini
-  değiştirebiliyor. Onu bir job'a bağlamak job'lar için host volume'lerine izin vermek demek; bunu
-  istemedik.
+- **Nomad job'ı değil, host servisi.** Agent'ın soketine ihtiyaç duyuyor ve bu soket job'ların
+  eline geçmemeli.
 
 ### Namespace hilesi
 
@@ -208,7 +205,7 @@ uyumluluk notlarında yazılı.
 
 ## Flect'te politika nereden geliyor
 
-Flect'in yeni ağında uygulamalar kimi çağırdıklarını `flect.toml`'da beyan ediyor. Platform bunu uygulama
+Flect'te uygulamalar kimi çağırdıklarını `flect.toml`'da beyan ediyor. Platform bunu uygulama
 başına bir politikaya çeviriyor: kendi portuna çağıranlarından giriş, çağırdıklarına onların
 portlarından çıkış. Bir job gönderilmeden önce platform her Cilium node'unun yeni politika sürümünü
 onaylamasını bekliyor. Sıra şöyle: politikayı genişlet, deploy et, sonra daralt.

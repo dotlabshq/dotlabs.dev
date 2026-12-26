@@ -1,6 +1,6 @@
 ---
 title: "Overcommitting memory on Nomad: memory, memory_max, and the guards around them"
-description: "Our apps used a fifth of the memory they reserved, and Nomad stopped placing new jobs on half-empty nodes. How we moved from lying to the scheduler about node size to Nomad's own memory oversubscription, and what we put in place first so a burst can't take the node down."
+description: "Our apps used a fifth of the memory they reserved, and to the scheduler the nodes looked full while most of their RAM sat idle. How we moved from lying to the scheduler about node size to Nomad's own memory oversubscription, and what we put in place first so a burst can't take the node down."
 date: 2026-12-22
 author: hwbates
 lang: en
@@ -46,8 +46,7 @@ client {
 We raised it step by step, until Nomad believed the node had about twice its real RAM. It
 worked, in the sense that jobs placed again. But it is a lie that applies to every job at once:
 the scheduler no longer knows how much memory exists, every app still has its old hard limit,
-and nothing says which apps are allowed to burst. Twice the node ran "full" again; once, five new
-services never placed at all.
+and nothing says which apps are allowed to burst.
 
 When we built the new three-node cluster, we left `memory_total_mb` unset on purpose. The node
 tells the truth. The job says what it needs.
@@ -87,7 +86,7 @@ That is the whole feature. The hard part is everything around it.
 
 Nomad makes sure the sum of `memory` fits on a node. Nobody makes sure the sum of `memory_max`
 does. If enough apps burst at the same moment, the node itself runs out, and the kernel's
-node-wide OOM killer picks a victim. It might pick an app. It might pick your Consul agent.
+node-wide OOM killer picks a victim. So protect the host first.
 
 The Nomad docs say it plainly: under persistent contention, Nomad may kill oversubscribed tasks
 and reschedule them. So before flipping the flag, we did three things.
@@ -140,24 +139,14 @@ An app hitting its own `memory_max` is routine: that is the limit doing its job.
 
 ## How Flect sets the two numbers
 
-Apps on Flect still declare one number, their memory limit. The platform derives the rest:
+Apps on Flect still declare one number, their memory limit. The platform reserves a share of that
+limit as `memory` and sets the limit itself as `memory_max`, so the app can burst up to it.
 
-```ts
-function taskMemory(capMb: number, policy: { on: boolean; reservePct: number }) {
-  if (!policy.on) return { memoryMb: capMb }                         // old behaviour
-  const reserve = Math.max(FLOOR_MB, Math.ceil(capMb * policy.reservePct / 100))
-  if (reserve >= capMb) return { memoryMb: capMb }
-  return { memoryMb: reserve, memoryMaxMb: capMb }                   // reserve part, burst to the cap
-}
-```
-
-Three rules sit around it:
+Two rules sit around it:
 
 - **A floor on the reservation share, checked at startup.** The platform refuses to start if
   someone configures a smaller share than the one we agreed on. Without a floor, "just lower the
   ratio" is one environment variable away from an overcommitted cluster.
-- **A per-task ceiling.** Very large limits keep a full reservation; one app can't plan to burst
-  into half a node.
 - **Existing jobs change on their next deploy**, not all at once.
 
 ## Turning it off is an ordered operation
